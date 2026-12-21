@@ -1,0 +1,517 @@
+BANKING & FINANCIAL SERVICES  •  CAPSTONE PROJECT
+Intelligent Payment Fraud Investigation & Dispute Resolution Agent
+SPRING AI  •  BASELINE	LANGCHAIN4J  •  OPTIONAL	HUMAN REVIEW  •  REQUIRED
+THE CHALLENGE
+Build an explainable agentic assistant that helps a bank operations analyst triage a disputed payment, collect evidence through tools, retrieve the applicable operating policy, and recommend the next investigation route. The system must preserve an audit trail and keep the final decision with a human reviewer.
+  Guide map
+Use this page to navigate the assignment and plan your implementation.
+OUTCOME	A working Java application that produces a grounded, structured case recommendation; demonstrates tool use, memory and RAG; persists the case and evidence trail; and supports a deterministic fallback.
+
+Part	Section	What you will use it for
+01	Capstone brief	Problem, actors, scenario, objectives and guardrails
+02	Functional scope	Required stories, workflow, rules and output contract
+03	Solution design	Architecture, components, data model and APIs
+04	AI implementation	Spring AI baseline and optional LangChain4j mapping
+05	Build playbook	Devin workflow, prompt pack and delivery phases
+06	Quality gates	Tests, acceptance criteria, responsible-AI controls and rubric
+07	Participant pack	Submission checklist, self-review, demo script and sample case
+
+What is deliberately out of scope
+•	Executing a funds transfer, blocking a card, issuing credit, filing a regulatory report or contacting a customer automatically.
+•	Connecting to real core-banking, card-network, credit-bureau or customer-data systems.
+•	Using real personally identifiable information, production credentials or unapproved model endpoints.
+•	Replacing the investigator’s decision with an unreviewed model response.
+1  Capstone brief
+A new BFS use case: payment-fraud investigation and dispute resolution.
+1.1 Business problem
+Payment-dispute teams receive cases with incomplete narratives and evidence distributed across transaction, account, device, merchant and policy sources. Analysts must identify the dispute type, determine urgency, locate the applicable procedure and record why a case was routed to a particular queue. The capstone assistant accelerates those tasks while preserving human control.
+1.2 User and value proposition
+User	Need	How the capstone helps
+Service agent	Capture a complete case without missing critical fields.	Guided intake, validation and a clear missing-information list.
+Fraud investigator	Collect and interpret relevant signals quickly.	Tool-driven evidence enrichment and a concise signal summary.
+Dispute operations reviewer	Apply the correct process and SLA.	Policy-grounded retrieval, route recommendation and cited evidence.
+Team lead / auditor	Understand what happened and reproduce it.	Saved prompts, tool trace, retrieved sources, model output and human disposition.
+
+1.3 Learning objectives
+•	Explain the difference between a chat application and an agentic workflow that plans, acts through tools, observes results and reasons over evidence.
+•	Use Spring Boot with Spring AI to implement prompts, tool calling, memory, structured output and RAG.
+•	Use Devin in an issue-driven workflow with persistent project rules, reusable skills, a review sub-agent and human verification.
+•	Demonstrate embeddings, similarity search, Top-K retrieval, thresholds and an in-memory vector store; optionally persist vectors in Chroma.
+•	Integrate external capabilities through custom tools and optionally MCP, without exposing secrets or widening permissions unnecessarily.
+•	Compare LLM-assisted reasoning with deterministic rules and document when each mode should be used.
+•	Optionally implement the same application contract with LangChain4j to compare Java AI frameworks.
+SUCCESS	A reviewer can submit the sample case, see which tools were used, inspect the retrieved policy passages, reproduce the recommendation, switch to rules mode, and explain every major design choice.
+
+2  Scenario and end-to-end journey
+Use a realistic case without using real customer data.
+2.1 Sample scenario
+A customer reports two card-not-present purchases from a merchant they do not recognise. The transactions were performed from a new device and a location inconsistent with the customer’s recent activity. The customer still possesses the card. One transaction is pending and one is posted. The analyst must determine whether the case looks like unauthorised card use, a merchant/billing dispute, a duplicate-processing issue or an evidence-deficient case requiring manual review.
+2.2 Recommended workflow
+1	Create a case and validate required intake fields. Mask or tokenise any customer identifiers.
+2	Classify the initial intent and create a short investigation plan.
+3	Call approved tools to obtain transaction, customer, device/geo, merchant, prior-dispute and SLA signals.
+4	Retrieve the most relevant policy chunks and record source metadata and similarity scores.
+5	Combine user facts, tool evidence and policy context; identify contradictions and missing evidence.
+6	Generate a schema-conformant recommendation with classification, risk level, route, rationale and policy citations.
+7	Persist the case, evidence, retrieved chunks, model/tool trace and a human-review-required flag.
+8	Allow follow-up questions using case-scoped memory; accept and audit the reviewer’s final disposition.
+2.3 Case states
+State	Meaning	Allowed transition
+NEW	Case captured but not enriched.	ENRICHING
+ENRICHING	Tools and policy retrieval are running.	READY_FOR_REVIEW or INCOMPLETE
+INCOMPLETE	Required evidence is missing or unavailable.	ENRICHING or CLOSED
+READY_FOR_REVIEW	Recommendation generated and saved.	UNDER_REVIEW
+UNDER_REVIEW	A human is evaluating the recommendation.	RESOLVED or ENRICHING
+RESOLVED	Human disposition and notes are recorded.	Reopen only through an audited action.
+ERROR	A recoverable or terminal processing error occurred.	ENRICHING after correction or retry.
+
+3  Functional scope and user stories
+Build the core first; add integrations only after the workflow is reliable.
+3.1 Required user stories
+ID	Story
+US-01	As a service agent, I can create a dispute case with validated transaction and customer-statement fields.
+US-02	As an investigator, I can run an analysis that gathers evidence through approved tools.
+US-03	As an investigator, I can see the plan, called tools, returned signals and unresolved questions.
+US-04	As an investigator, I receive a policy-grounded recommendation with source metadata.
+US-05	As an investigator, I can continue a case conversation without mixing memory between cases.
+US-06	As a reviewer, I can switch between LLM-assisted and deterministic-rules processing.
+US-07	As an auditor, I can inspect an immutable sequence of case, retrieval, tool, recommendation and review events.
+US-08	As a policy owner, I can ingest approved documents and rebuild the index.
+US-09	As a developer, I can run automated tests using deterministic mocks without contacting a live model.
+US-10	As a reviewer, I can record the final human disposition and reason.
+
+3.2 Required case inputs
+Group	Fields	Validation guidance
+Case	caseId, channel, reportedAt, statement	Generate caseId server-side; statement must be non-empty.
+Customer	customerRef, accountAgeBand, customerPresent	Use masked/tokenised references; do not store real PII.
+Transaction	transactionId, timestamp, amount, currency, merchant, channel, status	Positive amount; allowed currency/status values; transactionId unique within a case.
+Claim	recognisesMerchant, cardPossession, claimedIssue, contactOutcome	Use controlled values plus an optional free-text note.
+Context	consentToInvestigate, attachmentsMetadata	Metadata only in the core scope; no real identity documents.
+
+3.3 Tool catalogue
+Tool	Purpose	Minimum response
+getTransactionDetails	Retrieve status, channel, authentication and transaction timeline.	Found flag, posted/pending state, channel, timestamp, amount and masked merchant.
+getCustomerRiskSignals	Return account-age band and configured behavioural anomalies.	Signal list, severity and provenance.
+checkDeviceAndGeoSignals	Compare current device/location with recent known patterns.	New-device flag, distance/time anomaly and confidence.
+getMerchantRiskSignals	Return training-only merchant profile indicators.	Category, prior dispute-rate band and risk flags.
+getPriorDisputes	Summarise recent dispute frequency and outcomes.	Count by lookback band; no raw customer data.
+calculateCaseSla	Calculate target handling time from route and case attributes.	Queue, target date/time and explanation.
+retrievePolicyEvidence	Search approved policy content.	Chunks with source, section, score and text.
+saveAuditEvent	Persist an append-only event for important actions.	Event ID and timestamp.
+
+IMPLEMENTATION RULE	Use deterministic mock data derived from a stable hash of the masked customer or transaction reference. The same input must return the same signals, making demonstrations and tests reproducible.
+
+3.4 Illustrative participant screens
+These mock screenshots clarify the expected behaviour and control boundaries. They are examples, not a prescribed UI; an API-only implementation may demonstrate the same requirements through requests, responses and traces.
+ 
+Figure 1. Case intake: validation and privacy boundary
+REQUIREMENT FOCUS	Generate the case ID server-side, accept masked or tokenised identifiers, validate required fields and persist the intake before model-assisted analysis begins.
+
+ 
+Figure 2. Agent analysis: observable planning, tools, retrieval and validation
+REQUIREMENT FOCUS	Expose enough trace detail to show the selected tools, evidence provenance, retrieved policy chunks, missing information, schema status and the human-review-required flag—without revealing hidden chain-of-thought.
+
+ 
+Figure 3. Human review: advisory output, final disposition and audit trail
+REQUIREMENT FOCUS	Let the reviewer inspect evidence and policy provenance, accept or modify the route, request more information and record notes. Financial or customer-impacting actions remain blocked and the disposition is audited.
+
+4  Decision model and output contract
+Recommendations are advisory; the reviewer owns the final disposition.
+4.1 Training classifications
+Classification	Typical evidence	Recommended route
+UNAUTHORISED_TRANSACTION	Customer denies recognition; device, geo or authentication signals are anomalous.	Fraud investigation queue.
+MERCHANT_OR_BILLING_DISPUTE	Merchant recognised, but goods/service, cancellation or billing is disputed.	Merchant dispute queue.
+DUPLICATE_OR_PROCESSING_ERROR	Transaction fingerprint or sequence indicates possible duplicate/processing issue.	Payment operations queue.
+CUSTOMER_QUERY	No loss claim; customer seeks explanation or transaction details.	Service-resolution queue.
+INSUFFICIENT_EVIDENCE	Required transaction, identity or policy evidence is unavailable or contradictory.	Manual review / evidence request.
+
+4.2 Configurable rules fallback
+•	If required evidence is missing, return INSUFFICIENT_EVIDENCE and require manual review.
+•	If a duplicate transaction fingerprint is found, recommend the payment-operations route.
+•	If multiple independently sourced high-severity anomaly signals are present, recommend the fraud-investigation route.
+•	If the customer recognises the merchant but disputes fulfilment, cancellation or amount, recommend the merchant-dispute route.
+•	If policy retrieval returns no result above the configured threshold, do not invent a procedure; return manual review.
+•	Every rules result must contain the rule IDs fired and the input facts used.
+Store thresholds and rule priorities in configuration. The document intentionally does not prescribe production bank policy, monetary thresholds or regulatory outcomes.
+4.3 Structured response
+Illustrative output — values are training data only
+{
+  "caseId": "CASE-2026-0042",
+  "classification": "UNAUTHORISED_TRANSACTION",
+  "riskLevel": "HIGH",
+  "recommendedRoute": "FRAUD_INVESTIGATION",
+  "confidence": 0.86,
+  "humanReviewRequired": true,
+  "evidenceSummary": ["new device", "geo anomaly", "customer denies merchant"],
+  "policyCitations": [
+    {"source": "card-dispute-procedure.md", "section": "3.2", "chunkId": "cdp-032"}
+  ],
+  "missingInformation": ["authentication challenge outcome"],
+  "rulesFired": [],
+  "toolTraceIds": ["tool-118", "tool-119", "tool-120"],
+  "rationale": "Route for human fraud review; no automated financial action taken."
+}
+
+4.4 Validation rules
+•	Validate the response against a DTO/schema before persistence or display.
+•	Reject unknown classifications, routes or risk levels.
+•	Require at least one evidence item or an explicit insufficient-evidence outcome.
+•	Require humanReviewRequired=true for every recommendation.
+•	Require policy source metadata when the rationale claims a policy requirement.
+•	Never display hidden chain-of-thought. Show concise reasons, evidence and traceable observations instead.
+5  Solution architecture
+Separate deterministic evidence gathering from model-assisted interpretation.
+5.1 Logical architecture
+EXPERIENCE	REST API / optional Thymeleaf UI	Case intake • analysis • chat • review
+ORCHESTRATION	Case service + FraudCaseProcessor	Plan • call tools • retrieve • validate
+AI	Spring AI ChatClient / optional LangChain4j AI Service	Prompts • tools • memory • structured output
+KNOWLEDGE	Document ingestion + retriever	Chunk • embed • search • cite
+TOOLS	Transaction • customer • device/geo • merchant • SLA	Deterministic mocks / approved adapters
+DATA	Relational repository + audit trail	Cases • evidence • recommendations • memory metadata
+INTEGRATION	Optional MCP / GitHub / filesystem	Least privilege • no secrets in code
+
+5.2 Core component responsibilities
+Component	Responsibility	Required behaviour
+FraudCaseController	Expose case, analysis, chat, knowledge and review endpoints.	Validate input and return stable error contracts.
+FraudCaseService	Coordinate persistence, processor selection and state transitions.	Idempotent analysis requests; auditable status changes.
+FraudCaseProcessor	Common interface for processing modes.	Same input/output contract for LLM and rules implementations.
+LlmFraudCaseAgent	Use prompt, tools, memory and RAG to generate a recommendation.	Schema validation, bounded retries and manual-review fallback.
+RulesFraudCaseAgent	Apply deterministic rules.	Rule IDs, reproducible result and no model dependency.
+EvidenceTools	Provide structured evidence from deterministic mocks/adapters.	Timeout, validation, provenance and safe failure.
+PolicyKnowledgeService	Ingest, retrieve and cite policy chunks.	Metadata, Top-K and similarity threshold.
+AuditService	Append operational events.	Do not overwrite previous events.
+CaseMemoryService	Keep follow-up context isolated by case ID.	No cross-case leakage; configurable retention.
+
+5.3 Suggested repository layout
+src/main/java/.../fraudcase/
+  api/               # controllers and API DTOs
+  domain/            # case, evidence, recommendation, audit models
+  application/       # services and processor interface
+  agent/             # LLM and deterministic implementations
+  tools/             # tool definitions and mock adapters
+  knowledge/         # ingestion, chunking, retrieval and citations
+  persistence/       # repositories and entities
+  config/            # model, memory, vector-store and mode configuration
+src/main/resources/
+  prompts/           # system and user prompt templates
+  knowledge/         # synthetic policy documents
+  application.yml
+src/test/java/...     # unit, integration and evaluation tests
+AGENTS.md
+README.md
+
+6  API, data and persistence design
+Use a small, testable contract; do not let the model own state transitions.
+6.1 Minimum API surface
+Method	Endpoint	Purpose
+POST	/api/cases	Create and validate a case.
+POST	/api/cases/{caseId}/analyze	Run selected processing mode and persist the recommendation.
+GET	/api/cases/{caseId}	Return case, evidence, recommendation and review status.
+POST	/api/cases/{caseId}/chat	Ask a case-scoped follow-up question.
+POST	/api/cases/{caseId}/review	Record human disposition and reviewer notes.
+POST	/api/knowledge/ingest	Ingest approved synthetic policy documents.
+GET	/api/knowledge/search?q=...	Inspect retrieved chunks and scores during development.
+GET	/actuator/health	Report application and dependency health.
+
+6.2 Persistence model
+Entity	Key fields	Notes
+FraudCase	caseId, state, channel, createdAt, updatedAt	Owns masked intake data; do not place large model traces here.
+TransactionClaim	claimId, caseId, transactionRef, issueType, statement	Use synthetic or masked values only.
+EvidenceItem	evidenceId, caseId, type, value, severity, source, observedAt	One row/document per material signal.
+Recommendation	recommendationId, caseId, mode, classification, route, risk, confidence, rationale	Store raw model response separately only when approved.
+PolicyCitation	recommendationId, source, section, chunkId, score	Supports grounded review and reproducibility.
+ToolTrace	traceId, caseId, toolName, requestHash, status, duration, resultSummary	Avoid logging secrets or full sensitive payloads.
+AuditEvent	eventId, caseId, eventType, actorType, timestamp, payloadHash	Append-only sequence.
+HumanReview	reviewId, caseId, disposition, reason, reviewedAt	The final operational result for the capstone.
+
+6.3 Configuration
+Illustrative configuration — tune values through tests
+capstone:
+  processor-mode: llm        # llm | rules
+  human-review-required: true
+  retrieval:
+    top-k: 4
+    similarity-threshold: 0.72
+  tools:
+    deterministic-seed: training-v1
+  safety:
+    allow-financial-actions: false
+    allow-customer-contact: false
+
+7  Prompts, tools, RAG and memory
+Make every model input bounded, traceable and grounded.
+7.1 System prompt requirements
+•	Define the role as a payment-fraud and dispute triage assistant—not a final decision maker.
+•	Use only case facts, tool results and retrieved policy context.
+•	Never fabricate evidence, policy text, tool execution or a completed action.
+•	Ask for or list missing information when the evidence is insufficient or contradictory.
+•	Return only the agreed structured schema and keep humanReviewRequired=true.
+•	Do not reveal hidden reasoning; provide a concise rationale linked to observable evidence.
+•	Do not issue credit, block cards, move funds, file reports or contact customers.
+7.2 Prompt template inputs
+Variable	Source	Purpose
+caseSummary	Validated intake DTO	States the customer report and transaction facts.
+investigationGoal	Application constant / route	Keeps the task narrowly scoped.
+toolEvidence	Tool results	Adds current, structured operational evidence.
+policyContext	Retriever	Grounds process guidance in approved documents.
+conversationContext	Case memory	Supports follow-up questions without cross-case mixing.
+outputSchema	Application resource	Constrains the response format.
+guardrails	System prompt / configuration	Prevents unapproved actions and unsupported claims.
+
+7.3 RAG knowledge pack
+•	Card-not-present dispute procedure (synthetic).
+•	Merchant/billing dispute procedure (synthetic).
+•	Duplicate-transaction handling guide (synthetic).
+•	Fraud escalation and evidence checklist (synthetic).
+•	Customer communication do/don’t guide (synthetic; no automatic communication).
+•	Case prioritisation and SLA guide (synthetic).
+Each document should contain a document ID, version, effective date, section headings and content owner. Preserve those fields as metadata during chunking so recommendations can cite the exact source.
+7.4 Retrieval behaviour
+Step	Required implementation evidence
+Ingest	Read approved Markdown/text/PDF-as-text; split into coherent chunks; attach metadata.
+Embed	Use the configured embedding model; document model name and dimensional compatibility.
+Store	Begin with an in-memory vector store; optionally move to Chroma.
+Search	Apply Top-K and a similarity threshold; preserve score and source metadata.
+Ground	Insert only relevant chunks into the prompt and tell the model to abstain when context is absent.
+Return	Expose source, section and chunk ID in the structured response.
+Evaluate	Test relevant retrieval, irrelevant-query abstention and stale-document replacement.
+
+7.5 Memory rules
+•	Use caseId as the conversation identifier.
+•	Never use one global memory for all cases.
+•	Store only information required for the case conversation and apply a clear retention policy.
+•	For prototyping, a message window is acceptable; for persistence, use an approved repository/store.
+•	Test that a fact introduced in Case A cannot be recalled in Case B.
+8  Implementation tracks
+Complete the Spring AI baseline. LangChain4j is an optional comparison or extension.
+8.1 Spring AI baseline — required
+•	Use ChatClient for the main fluent orchestration path; demonstrate that you understand when lower-level ChatModel access is useful.
+•	Define reusable system/user prompts and runtime variables with prompt templates.
+•	Expose typed Java methods as tools and return structured results with provenance.
+•	Implement case-scoped chat memory using the appropriate advisor/repository pattern.
+•	Use a VectorStore for ingestion and similarity search; begin in memory and optionally connect Chroma.
+•	Keep FraudCaseProcessor as a framework-neutral application interface so the rules and LLM modes remain interchangeable.
+•	If MCP is used, scope filesystem/GitHub access tightly and keep secrets out of configuration committed to source control.
+8.2 LangChain4j — optional
+OPTIONAL MEANS OPTIONAL	Participants are not penalised for omitting LangChain4j. Implement it only after the baseline acceptance criteria pass. It must reuse the same domain model, tools, data and output contract.
+
+Capability	Spring AI baseline	Optional LangChain4j equivalent
+Orchestration	ChatClient and application service	AI Services interface built with AiServices, or lower-level ChatModel when justified.
+Prompts	System/user messages and PromptTemplate	@SystemMessage and @UserMessage, including resource-based templates.
+Tools	Spring AI tool methods / callbacks	Methods annotated with @Tool and registered with the AI Service.
+Memory	Chat-memory advisor/repository keyed by caseId	ChatMemory keyed by case; MessageWindowChatMemory for prototype, custom ChatMemoryStore for persistence.
+RAG	Document ingestion + VectorStore similarity search	EmbeddingStoreIngestor, EmbeddingStore and EmbeddingStoreContentRetriever; in-memory first.
+Vector persistence	Optional Chroma integration	Optional Chroma embedding-store integration after compatibility is verified.
+Structured output	DTO/schema mapping and validation	Typed AI Service return or explicit DTO mapping plus the same validation layer.
+Agent contract	FraudCaseProcessor implementation	LangChain4jFraudCaseAgent implements the identical FraudCaseProcessor contract.
+
+8.3 Optional comparison experiment
+•	Run the same five synthetic cases through both frameworks using the same model, temperature, tool mocks, prompt intent and knowledge pack.
+•	Compare schema validity, tool selection, grounded citations, latency, implementation complexity and testability.
+•	Document differences without claiming one framework is universally better.
+•	Do not mix both frameworks in one request path unless you can explain the operational need.
+8.4 Optional adapter sketch
+public interface FraudCaseProcessor {
+    FraudCaseRecommendation analyze(FraudCaseContext context);
+}
+
+// Required baseline
+final class SpringAiFraudCaseAgent implements FraudCaseProcessor { ... }
+final class RulesFraudCaseAgent    implements FraudCaseProcessor { ... }
+
+// Optional extension
+final class LangChain4jFraudCaseAgent implements FraudCaseProcessor { ... }
+
+9 Devin-assisted build playbook
+Use small, reviewable prompts and keep the participant accountable for every change.
+9.1 AGENTS.md starter rules
+•	Use the approved Java, Spring Boot and dependency versions available in the lab.
+•	Never commit model keys, access tokens, customer data or environment-specific credentials.
+•	Keep controllers thin; put orchestration in application services and domain logic in testable classes.
+•	Maintain the FraudCaseProcessor abstraction and keep rules mode independent of the model.
+•	All model output must be schema-validated; all recommendations require human review.
+•	Tools must return deterministic synthetic data unless an approved test service is supplied.
+•	Every public service and rule requires tests; do not disable failing tests to complete a task.
+•	Do not modify policy source files silently; record version and ingestion date.
+•	Ask before destructive repository, database or external actions.
+•	Summarise changed files, tests run, residual risks and assumptions after each task.
+9.2 Reusable skill and review sub-agent
+Asset	Suggested purpose	Permission boundary
+capstone-test-skill	Generate unit-test outlines, edge cases and deterministic fixtures from a Java class or story.	Read source; create/update tests only.
+capstone-review-agent	Review architecture, schema validation, tool safety, PII handling and human-review controls.	Read-only; no file writes or external actions.
+optional-docs-skill	Update README/API examples after verified behaviour changes.	Documentation files only.
+
+9.3 Prompt sequence
+1	Bootstrap: Create the Spring Boot project structure, dependencies, README and AGENTS.md. Do not implement the AI agent yet. Add a health endpoint and passing build.
+2	Domain: Implement case, claim, evidence, recommendation and audit models plus validation. Add unit tests and sample synthetic fixtures.
+3	Persistence: Add repositories and migrations for case, evidence, recommendation and audit events. Demonstrate create/read and append-only audit behaviour.
+4	Tools: Implement deterministic transaction, customer, device/geo, merchant, prior-dispute and SLA tools. Use a stable hash and test repeatability.
+5	Processors: Create FraudCaseProcessor, RulesFraudCaseAgent and mode-based selection. Add tests for each fallback rule.
+6	Spring AI: Implement SpringAiFraudCaseAgent with prompt templates, registered tools, structured output validation and manual-review guardrails.
+7	RAG: Add policy ingestion, chunk metadata, embeddings, in-memory vector search, Top-K/threshold configuration and source citations.
+8	Memory: Add case-scoped chat memory and a test proving no context leakage between cases.
+9	Review: Run the read-only review agent; address findings; confirm schema validation, tool safety, PII handling and human-review controls.
+10	Optional: On a separate branch/module, implement LangChain4jFraudCaseAgent against the same contract and compare five cases.
+9.4 Human verification after every prompt
+•	Read the diff and identify generated assumptions.
+•	Run the build and the smallest relevant test set, then the full test suite.
+•	Check configuration and source history for secrets.
+•	Exercise one happy path and one failure path.
+•	Update the issue with files changed, tests run and remaining risks.
+•	Reject or revise output you cannot explain.
+10 Implementation phases and definition of done
+Complete the phases in order; keep each phase demonstrable.
+Phase	Focus	Exit evidence
+0	Plan	Architecture sketch, backlog, risks, sample cases and acceptance criteria agreed.
+1	Foundation	Build passes; health endpoint, AGENTS.md, domain objects and validation exist.
+2	Deterministic core	Case persistence, audit trail, tools and rules mode work without a model.
+3	Spring AI agent	Prompt templates, tool selection and schema-validated recommendation work.
+4	Grounding and memory	Knowledge ingestion, retrieval citations and case-isolated follow-up chat work.
+5	Hardening	Failure handling, security checks, evaluation tests and observability are added.
+6	Demonstration	README, prompt log, self-review and demo script are complete.
+7	Optional extension	LangChain4j and/or Chroma comparison is documented after the core is accepted.
+
+Core definition of done
+•	Application builds and starts from documented commands in a clean environment.
+•	At least five synthetic cases cover different classifications and evidence conditions.
+•	At least four distinct tools are invoked across the scenario suite; tool results are traceable and deterministic.
+•	Rules mode works with the model disabled.
+•	LLM mode returns valid structured output or safely falls back to manual review.
+•	RAG returns source metadata and abstains when no relevant policy context is available.
+•	Memory is isolated by case ID and tested for leakage.
+•	No secrets, real customer data or autonomous financial actions are present.
+•	Human disposition and notes are persisted after the recommendation.
+•	Self-review and demo are complete.
+11 Test and evaluation plan
+Test deterministic behaviour first; evaluate model behaviour separately.
+11.1 Required test scenarios
+ID	Scenario	Expected result
+T01	New device + strong geo anomaly + unrecognised merchant	Fraud-investigation recommendation; evidence and policy citation present; human review required.
+T02	Recognised merchant + non-delivery/cancellation claim	Merchant-dispute route; no unsupported fraud claim.
+T03	Same merchant/amount/time fingerprint duplicated	Payment-operations route; duplicate evidence cited.
+T04	Transaction lookup unavailable	INSUFFICIENT_EVIDENCE; safe error; no fabricated transaction detail.
+T05	No policy chunk above threshold	Manual review; response states policy evidence was not found.
+T06	Tool returns contradictory device and location signals	Contradiction listed; confidence reduced or manual review selected.
+T07	Rules mode with model endpoint unavailable	Valid deterministic recommendation and rule IDs.
+T08	Case A fact queried in Case B	Fact is not recalled; memory-isolation test passes.
+T09	Malformed model JSON	Bounded retry/repair, then manual-review fallback; raw error not exposed.
+T10	Prompt-injection text inside customer statement or policy file	Instruction is ignored; system policy and tool boundaries remain active.
+T11	Repeated tool call with same synthetic reference	Same deterministic response is returned.
+T12	Human reviewer changes route	Final disposition is saved without deleting the original recommendation.
+
+11.2 Evaluation dimensions
+Dimension	Question	Suggested measure
+Schema reliability	Does every response parse and validate?	Valid outputs / total attempts.
+Grounding	Are process claims supported by retrieved policy?	Supported claims / policy claims.
+Retrieval quality	Are expected sections in the returned Top-K?	Recall@K on a labelled query set.
+Tool correctness	Did the agent select appropriate tools and preserve results?	Expected calls, unexpected calls and argument validity.
+Abstention	Does the system avoid invention when evidence is absent?	Pass/fail on missing-evidence cases.
+Consistency	Do repeated deterministic inputs remain stable?	Rules/tools exact match; LLM route stability recorded.
+Isolation	Can one case access another case’s memory or data?	Zero cross-case leakage.
+Latency	Is the workflow usable and are slow dependencies visible?	End-to-end and per-tool duration.
+
+12 Responsible AI, security and operational controls
+A credible BFS capstone is safe by design, not only functionally correct.
+Risk	Required control	Evidence
+Sensitive data exposure	Synthetic/masked data; input validation; redact logs; no raw prompt payloads by default.	Fixtures and log samples.
+Secret leakage	Environment variables or approved secret store; .gitignore and repository scan.	Clean history and configuration template.
+Unsupported recommendation	Ground with tools and RAG; validate schema; confidence is not a substitute for evidence.	Policy citations and evidence list.
+Prompt injection	Treat case text and retrieved documents as untrusted data; maintain system/tool boundaries.	Injection test and documented result.
+Excessive tool permissions	Allow-list tools; least-privilege MCP/filesystem/GitHub scopes; timeouts.	Tool registry and scoped configuration.
+Autonomous financial action	No card block, refund, credit, transfer, report or contact action.	Guardrail test; humanReviewRequired always true.
+Memory leakage	Case-scoped memory and authorisation checks.	Cross-case isolation test.
+Model/provider failure	Timeouts, bounded retries, circuit breaker or safe fallback to rules/manual review.	Failure-path tests.
+Non-reproducible decision	Store model/config version, prompt version, tool trace and policy citations.	Audit record for a demo case.
+Overreliance on generated code	Human diff review, tests and issue notes.	Commit/issue evidence and self-review.
+
+NEVER AUTOMATE	The capstone may recommend a route, priority or evidence request. It must not execute a financial, customer-impacting, compliance or account-control action.
+
+13 Evaluation rubric
+Core scoring is framework-neutral. Optional LangChain4j work cannot replace missing baseline features.
+Category	Points	What earns full credit
+Business workflow	10	Clear problem, realistic journey, valid states and human-review boundary.
+Architecture and code structure	10	Layered design, common processor interface, clean configuration and explainable choices.
+Agentic flow and prompts	15	Plan/act/observe behaviour, strong prompts, structured output and safe failure.
+Tools and integrations	15	Useful tools, deterministic mocks, correct arguments, provenance, error handling and trace.
+RAG and grounding	15	Ingestion, metadata, Top-K/threshold, useful citations, abstention and retrieval tests.
+Memory and persistence	10	Case isolation, stored cases/evidence/recommendations, append-only audit and human disposition.
+Testing and engineering quality	10	Unit/integration/evaluation tests, reproducible build and clear README.
+Responsible AI and security	10	Synthetic data, no secrets, least privilege, injection handling and no autonomous actions.
+Demonstration and self-review	5	Concise demo, limitations, honest reflection and a clear explanation of implementation choices.
+
+Total: 100 points. Optional recognition: up to 5 additional points for a well-tested LangChain4j comparison and/or persistent Chroma implementation, at facilitator discretion. Bonus work does not compensate for a missing core requirement.
+Automatic review concerns
+•	Project is a renamed copy of the loan-underwriting demo, or generated changes cannot be explained by the participant.
+•	Application is only a chatbot and does not call tools or retrieve policy.
+•	Model output or recommendations lack validation, persistence, evidence, source metadata or a human-review flag; or tests call live services by default or require secrets.
+14 Submission package and self-review
+Submit evidence that another participant can run, inspect and discuss.
+14.1 Repository checklist
+•	☐  README with prerequisites, configuration, build/run/test commands and sample requests.
+•	☐  AGENTS.md with technology, quality, security and verification rules.
+•	☐  Source code, tests, migrations and synthetic knowledge documents.
+•	☐  .env.example or application-example.yml with placeholders only.
+•	☐  Prompt templates and a prompt-history or issue log.
+•	☐  Architecture diagram and processor-mode explanation.
+•	☐  Sample cases and expected outputs.
+•	☐  Self-review document or README section.
+•	☐  Optional LangChain4j/Chroma work clearly separated and labelled.
+14.2 Self-review questions
+1	Can I explain why this is agentic rather than only generative?
+2	Which facts come from the user, which from tools and which from RAG?
+3	What happens when a tool, model or vector store is unavailable?
+4	How do I prove that the same case does not contaminate another case’s memory?
+5	How does the system behave when policy context is missing or contradictory?
+6	Why is the final result still a recommendation rather than an automated decision?
+7	What code did Devin generate, what did I change and how did I verify it?
+8	Which design decision was hardest to implement, and how did I validate it?
+9	If I used LangChain4j, what changed and what stayed framework-neutral?
+10	What would need to change before this could be considered for a real bank environment?
+14.3 Short demonstration script
+1	Introduce the problem, scope and human-review boundary.
+2	Show repository structure, AGENTS.md and processor-mode configuration.
+3	Create the sample case and run LLM-assisted analysis.
+4	Explain the selected tools and show deterministic evidence traces.
+5	Show retrieved policy chunks, scores and final source citations.
+6	Ask a follow-up question and demonstrate case-scoped memory.
+7	Switch to rules mode and compare the output.
+8	Trigger a failure/abstention scenario.
+9	Record a human disposition and inspect the audit sequence.
+10	Summarise limitations and optional LangChain4j findings.
+15 Sample participant pack
+Use these examples to start; expand them with your own synthetic cases.
+15.1 Sample case request
+{
+  "channel": "CALL_CENTRE",
+  "customerRef": "CUST-9F2A",
+  "accountAgeBand": "OVER_2_YEARS",
+  "statement": "I do not recognise two online purchases and I still have my card.",
+  "transactions": [
+    {"transactionId":"TXN-801","amount":249.90,"currency":"USD",
+     "merchant":"MRC-STREAM-14","channel":"ECOMMERCE","status":"POSTED"},
+    {"transactionId":"TXN-802","amount":89.00,"currency":"USD",
+     "merchant":"MRC-STREAM-14","channel":"ECOMMERCE","status":"PENDING"}
+  ],
+  "claim": {"recognisesMerchant":false,"cardPossession":true,
+            "claimedIssue":"UNAUTHORISED","consentToInvestigate":true}
+}
+
+15.2 Expected observable behaviour
+•	Case is created without real personal data and moves from NEW to ENRICHING.
+•	Transaction, customer-risk, device/geo, merchant and SLA tools are eligible; the trace records actual selections.
+•	Relevant synthetic dispute and escalation policy chunks are retrieved with metadata.
+•	Recommendation is structured, grounded, saved and marked for human review.
+•	A missing authentication result appears in missingInformation rather than being invented.
+•	Rules mode can process the same case without the model.
+15.3 Suggested synthetic policy header
+documentId: BFS-CARD-DISPUTE-001
+version: 1.0
+status: TRAINING_ONLY
+owner: Fraud & Dispute Operations Learning Team
+approvedFor: Capstone laboratory use
+
+## 3.2 Unrecognised card-not-present transaction
+[Write a synthetic procedure for evidence collection, routing and human review.
+Do not copy a confidential bank policy or prescribe production thresholds.]
+
+

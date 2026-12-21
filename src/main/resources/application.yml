@@ -1,10 +1,87 @@
 spring:
   application:
     name: fraud-dispute-agent
+  datasource:
+    url: ${DB_URL:jdbc:h2:file:./data/fraud-dispute;DB_CLOSE_ON_EXIT=FALSE}
+    username: sa
+    password:
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+  jackson:
+    default-property-inclusion: non_null
+    deserialization:
+      fail-on-unknown-properties: false
   ai:
+    model:
+      chat: openai
+      embedding: ollama
     openai:
-      api-key: ${OPENAI_API_KEY:changeme}
+      base-url: ${LLM_GATEWAY_BASE_URL:http://localhost:4000}
+      api-key: ${LLM_GATEWAY_API_KEY:changeme}
       chat:
         options:
-          model: ${OPENAI_MODEL:gpt-4o-mini}
-          temperature: 0.0
+          model: ${LLM_CHAT_MODEL:global.anthropic.claude-sonnet-5-5}
+          temperature: ${LLM_TEMPERATURE:0.0}
+    ollama:
+      base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
+      embedding:
+        options:
+          model: nomic-embed-text
+      init:
+        pull-model-strategy: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: always
+
+capstone:
+  processor-mode: ${PROCESSOR_MODE:rules}
+  human-review-required: true
+  config-version: v1
+  retrieval:
+    top-k: 4
+    similarity-threshold: ${RETRIEVAL_THRESHOLD:0.72}
+  tools:
+    deterministic-seed: training-v1
+    timeout-ms: 2000
+    duplicate-window-minutes: 10
+  safety:
+    allow-financial-actions: false
+    allow-customer-contact: false
+  llm:
+    model-name: ${LLM_CHAT_MODEL:global.anthropic.claude-sonnet-5-5}
+    base-url: ${LLM_GATEWAY_BASE_URL:http://localhost:4000}
+    api-key: ${LLM_GATEWAY_API_KEY:changeme}
+    langchain4j-base-path: /v1
+    temperature: ${LLM_TEMPERATURE:0.0}
+    max-retries: 1
+    timeout-seconds: 60
+    fallback-to-rules: false
+  knowledge:
+    ingest-on-startup: true
+    embedding-provider: ollama
+    location: classpath:knowledge/*.md
+  memory:
+    max-messages: 20
+    ttl-minutes: 1440
+  rules:
+    order: [R-01, R-02, R-03, R-04, R-05, R-06]
+    min-independent-high-signals: 2
+    contradiction-action: LOWER_CONFIDENCE
+    contradiction-confidence-penalty: 0.25
+  sla:
+    FRAUD_INVESTIGATION: 24
+    MERCHANT_DISPUTE: 72
+    PAYMENT_OPERATIONS: 48
+    SERVICE_RESOLUTION: 120
+    MANUAL_REVIEW: 48

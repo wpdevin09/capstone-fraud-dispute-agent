@@ -1,6 +1,10 @@
 target/
+data/
 .idea/
 *.iml
 .vscode/
 .env
 *.log
+node_modules/
+.angular/
+frontend/dist/

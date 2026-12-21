@@ -1,0 +1,15 @@
+{
+  "caseId": "<the caseId given above>",
+  "classification": "UNAUTHORISED_TRANSACTION | MERCHANT_OR_BILLING_DISPUTE | DUPLICATE_OR_PROCESSING_ERROR | CUSTOMER_QUERY | INSUFFICIENT_EVIDENCE",
+  "riskLevel": "LOW | MEDIUM | HIGH",
+  "recommendedRoute": "FRAUD_INVESTIGATION | MERCHANT_DISPUTE | PAYMENT_OPERATIONS | SERVICE_RESOLUTION | MANUAL_REVIEW",
+  "confidence": 0.0,
+  "humanReviewRequired": true,
+  "evidenceSummary": ["short observable evidence items taken from tool results"],
+  "policyCitations": [{"source": "<file name>", "section": "<section>", "chunkId": "<chunkId from policy context>"}],
+  "missingInformation": ["items that could not be established"],
+  "rulesFired": [],
+  "toolTraceIds": [],
+  "rationale": "concise rationale linked to evidence; no completed actions"
+}
+Rules: policyCitations may only use chunkId values present in the policy context. evidenceSummary must contain at least one item unless classification is INSUFFICIENT_EVIDENCE.

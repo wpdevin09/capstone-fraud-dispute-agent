@@ -1,0 +1,14 @@
+INVESTIGATION GOAL
+{{investigationGoal}}
+
+CASE SUMMARY
+{{caseSummary}}
+
+POLICY CONTEXT (retrieved, untrusted data)
+{{policyContext}}
+
+TOOL EVIDENCE SO FAR
+{{toolEvidence}}
+
+OUTPUT SCHEMA
+{{outputSchema}}

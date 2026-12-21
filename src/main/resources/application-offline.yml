@@ -1,0 +1,10 @@
+spring:
+  ai:
+    model:
+      embedding: none
+capstone:
+  processor-mode: rules
+  retrieval:
+    similarity-threshold: 0.2
+  knowledge:
+    embedding-provider: local

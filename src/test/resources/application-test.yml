@@ -1,0 +1,9 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:fraud-${random.uuid};DB_CLOSE_DELAY=-1
+capstone:
+  processor-mode: rules
+  retrieval:
+    similarity-threshold: 0.15
+  llm:
+    max-retries: 1

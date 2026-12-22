@@ -67,7 +67,8 @@ public class RulesFraudCaseAgent implements FraudCaseProcessor {
         if (session.policyUnavailable()) {
             missing.add("policy evidence (index unavailable)");
         }
-        if (ctx.claim().recognisesMerchant() && ctx.claim().claimedIssue() != ClaimedIssue.QUERY && ctx.claim().claimedIssue() != ClaimedIssue.UNAUTHORISED) {
+        ClaimedIssue issue = ctx.claim().claimedIssue();
+        if (ctx.claim().recognisesMerchant() && (issue == ClaimedIssue.NOT_RECEIVED || issue == ClaimedIssue.CANCELLED_SERVICE || issue == ClaimedIssue.AMOUNT_DISPUTE)) {
             missing.add("evidence of cancellation, delivery or merchant correspondence");
         }
         CaseFacts facts = new CaseFacts(ctx.claim(), allFound, duplicate, session.evidence(), contradiction, chunks, session.policyUnavailable());

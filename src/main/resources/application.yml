@@ -20,13 +20,18 @@ spring:
     model:
       chat: openai
       embedding: ollama
+    retry:
+      max-attempts: 2
+      backoff:
+        initial-interval: 500ms
+        multiplier: 2
+        max-interval: 2s
     openai:
       base-url: ${LLM_GATEWAY_BASE_URL:http://localhost:4000}
       api-key: ${LLM_GATEWAY_API_KEY:changeme}
       chat:
         options:
           model: ${LLM_CHAT_MODEL:global.anthropic.claude-sonnet-5-5}
-          temperature: ${LLM_TEMPERATURE:0.0}
     ollama:
       base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
       embedding:
@@ -63,7 +68,7 @@ capstone:
     base-url: ${LLM_GATEWAY_BASE_URL:http://localhost:4000}
     api-key: ${LLM_GATEWAY_API_KEY:changeme}
     langchain4j-base-path: /v1
-    temperature: ${LLM_TEMPERATURE:0.0}
+    temperature: ${LLM_TEMPERATURE:}
     max-retries: 1
     timeout-seconds: 60
     fallback-to-rules: false

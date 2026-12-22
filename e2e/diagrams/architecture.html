@@ -1,0 +1,32 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="style.css"></head><body style="width:1240px">
+<div class="title">Architecture: Payment Fraud Investigation and Dispute Resolution Agent</div>
+<div class="layer"><span class="name">EXPERIENCE</span><div class="row">
+  <div class="box"><b>Angular 21 UI</b>Standalone components, signals, plain CSS</div>
+  <div class="box"><b>Case list / Intake</b>Validated, masked data only</div>
+  <div class="box"><b>Analysis</b>Plan, tool trace, evidence, citations, chat</div>
+  <div class="box"><b>Review</b>Human disposition, audit trail</div></div></div>
+<div class="arrow">&#8595; REST /api (JSON, stable error contract)</div>
+<div class="layer"><span class="name">APPLICATION (Spring Boot 3.5, Java 21)</span><div class="row">
+  <div class="box"><b>API controllers</b>Thin, validate input</div>
+  <div class="box"><b>FraudCaseService</b>Idempotent analyze, persistence</div>
+  <div class="box"><b>State machine</b>Audited transitions; the model never changes state</div>
+  <div class="box"><b>Review / Chat services</b>Disposition, reopen, case-scoped chat</div></div></div>
+<div class="arrow">&#8595; FraudCaseProcessor (one contract, selected per request)</div>
+<div class="layer"><span class="name">PROCESSORS</span><div class="row">
+  <div class="box green"><b>Rules agent</b>Deterministic rules R-01..R-07, no model</div>
+  <div class="box"><b>Spring AI agent</b>ChatClient, tool calling, advisors</div>
+  <div class="box"><b>LangChain4j agent</b>AiServices, @Tool, ChatMemory</div>
+  <div class="box amber"><b>Validator + fallback</b>Schema, citations, human review flag; safe manual-review fallback</div></div></div>
+<div class="arrow">&#8595; shared building blocks</div>
+<div class="layer"><span class="name">EVIDENCE, KNOWLEDGE, MEMORY</span><div class="row">
+  <div class="box"><b>8 evidence tools</b>Transaction, customer risk, device/geo, merchant, prior disputes, SLA, policy, audit note. Deterministic, traced</div>
+  <div class="box"><b>Policy RAG</b>6 synthetic documents, chunk metadata, Top-K + threshold, citations</div>
+  <div class="box"><b>Case memory</b>Keyed by case ID, window + TTL, no cross-case recall</div>
+  <div class="box"><b>Safety</b>No block, refund, transfer, report or customer contact</div></div></div>
+<div class="arrow">&#8595;</div>
+<div class="layer"><span class="name">DATA AND EXTERNAL SERVICES</span><div class="row">
+  <div class="box grey"><b>H2 + Flyway</b>Cases, transactions, evidence, tool traces, recommendations, citations, reviews, append-only audit</div>
+  <div class="box grey"><b>In-memory vector store</b>Spring AI SimpleVectorStore</div>
+  <div class="box grey"><b>Ollama</b>nomic-embed-text embeddings (or local offline embeddings)</div>
+  <div class="box grey"><b>LLM gateway</b>OpenAI-compatible, Claude Sonnet</div></div></div>
+</body></html>

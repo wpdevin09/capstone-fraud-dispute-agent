@@ -25,7 +25,7 @@ Three interchangeable processing modes sit behind one interface, `FraudCaseProce
 | `llm-springai` | `SpringAiFraudCaseAgent` (baseline, required) | Yes |
 | `llm-langchain4j` | `LangChain4jFraudCaseAgent` (optional, requested for this demo) | Yes |
 
-Diagrams (architecture, workflow, sequences, state machine) are in [section 11](#11-diagrams-and-workflow-details).
+Diagrams (architecture, workflow, sequences, state machine) are in [section 11](#11-diagrams-and-workflow-details). UI use cases and test evidence steps are in [03-use-cases-and-test-evidence.md](03-use-cases-and-test-evidence.md).
 
 ## 2. Confirmed technology stack and scope decisions
 
@@ -698,6 +698,6 @@ Status: implemented. Backend 87 tests and frontend 9 tests pass; the app was als
 
 ### 12.3 Residual risks
 
-- Real gateway behaviour is unverified: tool calling format, JSON-only output, and whether the model accepts `temperature` (set `LLM_TEMPERATURE` or remove the option if the gateway rejects it).
+- Real gateway behaviour was verified once (UC-15, Claude Sonnet through an OpenAI-compatible gateway): tool calling and JSON output work in both frameworks. The model rejected a `temperature` parameter, so it is now not sent unless `LLM_TEMPERATURE` is set. Other models or gateways may behave differently.
 - Retrieval quality with `nomic-embed-text` against the 0.72 threshold is unmeasured.
 - Rules mode result depends on retrieval: with a strict threshold every case becomes manual review.

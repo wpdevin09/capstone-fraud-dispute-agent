@@ -49,6 +49,7 @@ class RulesModeApiTest extends AbstractApiTest {
         assertThat(r.get("recommendedRoute").asText()).isEqualTo("PAYMENT_OPERATIONS");
         assertThat(r.get("rulesFired").get(0).asText()).isEqualTo("R-03");
         assertThat(r.get("evidenceSummary").toString()).contains("TXN-702");
+        assertThat(r.get("missingInformation").toString()).doesNotContain("cancellation");
     }
 
     @Test

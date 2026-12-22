@@ -5,6 +5,6 @@ spring:
 capstone:
   processor-mode: rules
   retrieval:
-    similarity-threshold: 0.2
+    similarity-threshold: ${RETRIEVAL_THRESHOLD:0.2}
   knowledge:
     embedding-provider: local

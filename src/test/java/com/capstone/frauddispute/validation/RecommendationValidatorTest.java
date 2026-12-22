@@ -60,6 +60,10 @@ class RecommendationValidatorTest {
             assertThat(validator.validate(rec(Classification.CUSTOMER_QUERY, true, List.of("e"), List.of(), text, 0.5), "CASE-1", chunks)).as(text).anyMatch(e -> e.contains("completed"));
         }
         assertThat(validator.validate(rec(Classification.CUSTOMER_QUERY, true, List.of("e"), List.of(), "No automated action taken; reviewer may consider a card block", 0.5), "CASE-1", chunks)).isEmpty();
+        for (String ok : List.of("The customer has not been contacted and the card has not been blocked.", "No card block, customer contact or refund has been made.",
+                "No refund was issued and nothing has been transferred.", "The card was not blocked; funds were never moved.", "This is a recommendation only. A human decides and no card block, customer contact or other action has been taken.")) {
+            assertThat(validator.validate(rec(Classification.CUSTOMER_QUERY, true, List.of("e"), List.of(), ok, 0.5), "CASE-1", chunks)).as(ok).isEmpty();
+        }
     }
 
     @Test

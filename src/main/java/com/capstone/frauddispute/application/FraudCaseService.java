@@ -171,8 +171,8 @@ public class FraudCaseService {
         FraudCaseContext ctx = assembler.context(caseId);
         InvestigationPlan plan = planner.plan(ctx);
         audit.record(caseId, AuditEventType.ANALYSIS_STARTED, ActorType.INVESTIGATOR,
-                "mode=" + mode.value() + ", model=" + modelName(mode) + ", promptVersion=" + PromptRenderer.VERSION + ", configVersion=" + props.configVersion());
-        audit.record(caseId, AuditEventType.ANALYSIS_PLAN, ActorType.SYSTEM, String.join(" | ", plan.steps()));
+                "mode=" + mode.value() + ", model=" + (mode.isLlm() ? modelName(mode) : "n/a (no model)") + ", promptVersion=" + (mode.isLlm() ? PromptRenderer.VERSION : "n/a") + ", configVersion=" + props.configVersion());
+        audit.record(caseId, AuditEventType.ANALYSIS_PLAN, ActorType.SYSTEM, "intent=" + plan.intent() + "; steps=" + plan.steps().size() + "; policyQuery=" + plan.policyQuery());
 
         String runId = "REC-" + UUID.randomUUID().toString().substring(0, 12);
         var scope = AnalysisSessions.open(ctx);

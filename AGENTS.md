@@ -32,5 +32,7 @@ Rules for humans and AI coding agents working in this repository.
 mvn test                                   # backend (unit, slice, processor, RAG, memory, architecture)
 cd frontend && npm test -- --watch=false   # frontend unit tests
 cd frontend && npm run build               # frontend production build
+cd e2e && ./run-evidence.sh                # UI use cases in Chrome; screenshots to doc/evidence
 ```
+Never put gateway keys or URLs in files; pass them as environment variables only.
 After each task summarise: changed files, tests run, residual risks and assumptions. Ask before destructive repository, database or external actions.

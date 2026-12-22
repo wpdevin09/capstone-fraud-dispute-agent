@@ -9,7 +9,8 @@ export function toApiError(e: unknown): ApiError {
     if (b && typeof b === 'object' && 'code' in b) {
       return { status: e.status, code: b.code, message: b.message, details: b.details ?? [] };
     }
-    return { status: e.status, code: 'NETWORK', message: e.status === 0 ? 'Cannot reach the backend. Is it running on port 8080?' : 'Request failed', details: [] };
+    const unreachable = e.status === 0 || e.status >= 500;
+    return { status: e.status, code: 'NETWORK', message: unreachable ? 'Cannot reach the backend. Is it running?' : 'Request failed', details: [] };
   }
   return { status: 0, code: 'UNKNOWN', message: 'Unexpected error', details: [] };
 }

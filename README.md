@@ -2,7 +2,7 @@
 
 Capstone / demo project for Banking & Financial Services. An agentic assistant helps a bank operations analyst triage a disputed card payment: it validates the case, collects evidence through tools, retrieves approved policy (RAG), recommends a route with citations, keeps an audit trail and leaves the **final decision to a human reviewer**.
 
-> Status: implemented and verified. Backend: 87 automated tests pass. Frontend: production build and 9 unit tests pass. The LLM modes were verified with stubbed models only; running them against the real gateway needs your credentials (see Configuration).
+> Status: implemented and verified. Backend: 90 automated tests pass. Frontend: production build and 10 unit tests pass. Browser use cases pass (UC-15 against a real OpenAI-compatible gateway with a Claude Sonnet model). See the Word report in `doc/`.
 
 All data is synthetic. The system never blocks cards, refunds, moves funds, files reports or contacts customers.
 
@@ -13,6 +13,9 @@ All data is synthetic. The system never blocks cards, refunds, moves funds, file
 | [`doc/Payment-Fraud-Dispute-Agent-Requirement-Doc.docx`](doc/Payment-Fraud-Dispute-Agent-Requirement-Doc.docx) | Source requirement (plain text with a `.docx` extension) |
 | [`doc/01-analysis.md`](doc/01-analysis.md) | Requirement analysis, design decisions, risks, test strategy, phases, open questions |
 | [`doc/02-module-guide.md`](doc/02-module-guide.md) | Which module/package exists for which purpose, dependency rules, how to extend |
+| [`doc/Fraud-Dispute-Agent-Demo-and-Test-Report.docx`](doc/Fraud-Dispute-Agent-Demo-and-Test-Report.docx) | Word report for demos: what the app is, how it works, tech stack, how to run and test, UI page guide, all use cases with screenshots and results |
+| [`e2e/README.md`](e2e/README.md) | Playwright scripts that capture the UI evidence and rebuild the Word report |
+| [`doc/03-use-cases-and-test-evidence.md`](doc/03-use-cases-and-test-evidence.md) | 16 step-by-step UI use cases with validations and screenshot evidence names, test data, execution record and defect log templates |
 
 ## Technology stack
 
@@ -150,10 +153,11 @@ Expected: classification `UNAUTHORISED_TRANSACTION`, route `FRAUD_INVESTIGATION`
 Automated tests use stubbed chat models and a local embedding model. They need no gateway, key or Ollama.
 
 ```bash
-mvn test                                      # 87 backend tests
+mvn test                                      # 90 backend tests
 mvn test -Dtest=RuleEngineTest                # one class
-cd frontend && npm test -- --watch=false      # 9 Angular unit tests
+cd frontend && npm test -- --watch=false      # 10 Angular unit tests
 cd frontend && npm run build                  # production build check
+cd e2e && ./run-evidence.sh                   # browser use cases with screenshots (see e2e/README.md)
 ```
 
 What the backend tests cover (requirement scenario IDs in brackets):
@@ -175,7 +179,7 @@ Manual demo checklist:
 4. Two transactions with the same merchant, amount and time (customer `CUST-DUP-01`): payment operations.
 5. Transaction id `TXN-UNAVAILABLE-1`: `INSUFFICIENT_EVIDENCE`, state `INCOMPLETE`, nothing invented.
 6. Customer `CUST-CONTRA-01`: contradiction listed, confidence reduced.
-7. Set `RETRIEVAL_THRESHOLD=0.99` and restart: policy abstention, manual review.
+7. Set `RETRIEVAL_THRESHOLD=0.99` and restart (works with the `offline` profile too): policy abstention, manual review.
 8. Ask follow-ups in two cases (LLM mode): a fact from case A is not recalled in case B.
 9. Review the case, change the route, then inspect the audit timeline. The original recommendation stays visible.
 
@@ -208,7 +212,7 @@ Errors share one shape: `{timestamp, status, code, message, details[]}`.
 
 ## Known limitations
 
-- LLM modes are tested with scripted models only. Real gateway behaviour (tool calling, JSON output, whether the model accepts a `temperature` parameter) must be confirmed with your gateway.
+- The LLM success path was run against one real gateway and model (UC-15). Failure paths are covered by scripted-model tests. Other models or gateways may differ; temperature is not sent unless `LLM_TEMPERATURE` is set because some models reject it.
 - The similarity threshold 0.72 is from the requirement doc and has not been tuned for `nomic-embed-text`. Inspect scores through `/api/knowledge/search`.
 - Chat memory is in-memory and is lost on restart. Cases, evidence and audit data persist in H2.
 - No authentication: the reviewer name is typed into the form. Not suitable for a real bank environment.

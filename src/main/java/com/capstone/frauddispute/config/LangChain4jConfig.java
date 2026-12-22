@@ -12,13 +12,15 @@ public class LangChain4jConfig {
     @Bean
     ChatModel langChain4jChatModel(CapstoneProperties props) {
         var llm = props.llm();
-        return OpenAiChatModel.builder()
+        var builder = OpenAiChatModel.builder()
                 .baseUrl(llm.baseUrl().replaceAll("/+$", "") + llm.langchain4jBasePath())
                 .apiKey(llm.apiKey())
                 .modelName(llm.modelName())
-                .temperature(llm.temperature())
                 .timeout(Duration.ofSeconds(llm.timeoutSeconds()))
-                .maxRetries(0)
-                .build();
+                .maxRetries(0);
+        if (llm.temperature() != null) {
+            builder.temperature(llm.temperature());
+        }
+        return builder.build();
     }
 }

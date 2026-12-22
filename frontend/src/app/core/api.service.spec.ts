@@ -36,6 +36,12 @@ describe('ApiService', () => {
     expect(e.message).toContain('Cannot reach the backend');
   });
 
+  it('treats a non-contract 5xx (proxy error) as backend unreachable', () => {
+    const e = toApiError(new HttpErrorResponse({ status: 504, error: '<html>' }));
+    expect(e.message).toContain('Cannot reach the backend');
+    expect(toApiError(new HttpErrorResponse({ status: 404, error: '' })).message).toBe('Request failed');
+  });
+
   it('posts review with disposition and reason', () => {
     api.review('CASE-1', { reviewer: 'alice', disposition: 'ACCEPT_RECOMMENDATION', reason: 'ok' }).subscribe();
     const req = http.expectOne('/api/cases/CASE-1/review');

@@ -49,7 +49,7 @@ public class LlmAnalysisRunner {
             lastErrors = new ArrayList<>();
             try {
                 FraudCaseRecommendation parsed = parser.parse(llm.apply(prompt));
-                FraudCaseRecommendation rec = parsed.withCaseId(ctx.caseId()).withTraceIds(session.traceIds());
+                FraudCaseRecommendation rec = parsed.withCaseId(ctx.caseId()).withTraceIds(session.traceIds()).withRulesFired(List.of());
                 lastErrors.addAll(validator.validate(rec, ctx.caseId(), session.chunks()));
                 if (session.evidence().isEmpty()) {
                     lastErrors.add("no tool evidence was gathered; call the tools first");

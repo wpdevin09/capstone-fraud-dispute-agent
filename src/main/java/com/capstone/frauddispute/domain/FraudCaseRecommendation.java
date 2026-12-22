@@ -31,6 +31,11 @@ public record FraudCaseRecommendation(
                 evidenceSummary, policyCitations, missingInformation, rulesFired, ids, rationale);
     }
 
+    public FraudCaseRecommendation withRulesFired(List<String> ids) {
+        return new FraudCaseRecommendation(caseId, classification, riskLevel, recommendedRoute, confidence, humanReviewRequired,
+                evidenceSummary, policyCitations, missingInformation, ids, toolTraceIds, rationale);
+    }
+
     public FraudCaseRecommendation withCaseId(String id) {
         return new FraudCaseRecommendation(id, classification, riskLevel, recommendedRoute, confidence, humanReviewRequired,
                 evidenceSummary, policyCitations, missingInformation, rulesFired, toolTraceIds, rationale);

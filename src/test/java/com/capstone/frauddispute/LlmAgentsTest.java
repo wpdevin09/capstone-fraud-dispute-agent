@@ -104,6 +104,16 @@ class LlmAgentsTest extends AbstractApiTest {
 
     @ParameterizedTest
     @EnumSource(value = ProcessorMode.class, names = {"LLM_SPRINGAI", "LLM_LANGCHAIN4J"})
+    void modelCannotInventRulesFiredOrTraceIds(ProcessorMode mode) throws Exception {
+        script(mode, () -> goodAnswer(mode).replace("\"rulesFired\":[]", "\"rulesFired\":[\"made up rule\"]").replace("\"toolTraceIds\":[]", "\"toolTraceIds\":[\"tool-fake\"]"));
+        JsonNode r = analyze(createCase(SampleCases.fraud()), mode.value()).get("recommendation").get("recommendation");
+        assertThat(r.get("rulesFired")).isEmpty();
+        assertThat(r.get("toolTraceIds").toString()).doesNotContain("tool-fake");
+        assertThat(r.get("toolTraceIds").size()).isGreaterThanOrEqualTo(6);
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = ProcessorMode.class, names = {"LLM_SPRINGAI", "LLM_LANGCHAIN4J"})
     void t09_malformedJsonIsRetriedThenFallsBackToManualReview(ProcessorMode mode) throws Exception {
         script(mode, () -> "this is not json {oops");
         String id = createCase(SampleCases.fraud());

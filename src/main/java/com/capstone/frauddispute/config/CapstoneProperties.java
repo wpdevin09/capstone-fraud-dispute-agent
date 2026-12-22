@@ -35,7 +35,7 @@ public record CapstoneProperties(
                       @DefaultValue("http://localhost:4000") String baseUrl,
                       @DefaultValue("changeme") String apiKey,
                       @DefaultValue("/v1") String langchain4jBasePath,
-                      @DefaultValue("0.0") double temperature,
+                      Double temperature,
                       @DefaultValue("1") int maxRetries,
                       @DefaultValue("60") int timeoutSeconds,
                       @DefaultValue("false") boolean fallbackToRules) {

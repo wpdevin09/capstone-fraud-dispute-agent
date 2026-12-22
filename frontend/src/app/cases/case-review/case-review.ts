@@ -56,6 +56,7 @@ import { Badge } from '../../shared/badge';
               <button (click)="submit()" [disabled]="busy() || !canSubmit()">Record disposition</button>
             } @else if (c.state === 'RESOLVED') {
               <div class="banner info">Resolved. The original recommendation is kept unchanged.</div>
+              <div class="field"><label>Reviewer</label><input [ngModel]="reviewer()" (ngModelChange)="reviewer.set($event)" /></div>
               <div class="field"><label>Reopen reason (audited)</label><input [ngModel]="reopenReason()" (ngModelChange)="reopenReason.set($event)" /></div>
               <button class="secondary" (click)="reopen()" [disabled]="busy() || !reopenReason().trim() || !reviewer().trim()">Reopen case</button>
             } @else { <div class="muted">State {{ c.state }}: no review action available.</div> }

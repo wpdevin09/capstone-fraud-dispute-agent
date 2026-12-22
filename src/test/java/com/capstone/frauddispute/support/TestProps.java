@@ -17,7 +17,7 @@ public final class TestProps {
 
     public static CapstoneProperties with(double threshold, Rules rules) {
         return new CapstoneProperties(ProcessorMode.RULES, true, "v1", new Retrieval(4, threshold), new Tools("training-v1", 2000, 10), new Safety(false, false),
-                new Llm("test-model", "http://localhost:1", "changeme", "/v1", 0.0, 1, 5, false), new Knowledge(false, "local", "classpath:knowledge/*.md"),
+                new Llm("test-model", "http://localhost:1", "changeme", "/v1", null, 1, 5, false), new Knowledge(false, "local", "classpath:knowledge/*.md"),
                 new Memory(20, 1440), rules,
                 Map.of(Route.FRAUD_INVESTIGATION, 24, Route.MERCHANT_DISPUTE, 72, Route.PAYMENT_OPERATIONS, 48, Route.SERVICE_RESOLUTION, 120, Route.MANUAL_REVIEW, 48));
     }

@@ -1,0 +1,15 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="style.css"></head><body style="width:1000px">
+<div class="title">Case states and allowed transitions</div>
+<div class="states">
+  <span class="state">NEW</span><span>&#8594;</span><span class="state warn">ENRICHING</span><span>&#8594;</span><span class="state ok">READY_FOR_REVIEW</span><span>&#8594;</span><span class="state warn">UNDER_REVIEW</span><span>&#8594;</span><span class="state ok">RESOLVED</span>
+</div>
+<div style="height:18px"></div>
+<div class="states">
+  <span class="state warn">ENRICHING</span><span>&#8594;</span><span class="state warn">INCOMPLETE</span><span>&#8594; (evidence supplied) ENRICHING, or</span><span class="state">CLOSED</span>
+</div>
+<div style="height:18px"></div>
+<div class="states">
+  <span class="state warn">ENRICHING</span><span>&#8594; (processing failure)</span><span class="state bad">ERROR</span><span>&#8594; (retry) ENRICHING</span>
+</div>
+<p class="note" style="font-size:13px;margin-top:20px">Other transitions: UNDER_REVIEW &#8594; ENRICHING when the reviewer requests more information. READY_FOR_REVIEW &#8594; ENRICHING when analysis is re-run in another mode. RESOLVED &#8594; ENRICHING only through an audited reopen. Every transition is written to the audit trail; the AI model never changes state.</p>
+</body></html>

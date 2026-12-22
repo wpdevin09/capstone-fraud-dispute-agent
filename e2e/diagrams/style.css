@@ -1,0 +1,21 @@
+body { margin: 0; padding: 24px; background: #fff; font-family: system-ui, 'Segoe UI', Roboto, sans-serif; color: #1d2733; }
+.title { font-size: 20px; font-weight: 700; margin-bottom: 14px; }
+.layer { border: 2px solid #c9d3df; border-radius: 10px; padding: 10px 12px; margin-bottom: 14px; position: relative; background: #f7f9fc; }
+.layer > .name { position: absolute; top: -11px; left: 12px; background: #fff; padding: 0 8px; font-size: 12px; font-weight: 700; color: #0b4f8a; letter-spacing: .5px; }
+.row { display: flex; gap: 10px; flex-wrap: nowrap; }
+.box { flex: 1; border: 1.5px solid #0b4f8a; background: #fff; border-radius: 8px; padding: 8px 10px; font-size: 13px; text-align: center; }
+.box b { display: block; font-size: 14px; color: #0b4f8a; margin-bottom: 2px; }
+.box.green { border-color: #1a7f37; } .box.green b { color: #1a7f37; }
+.box.amber { border-color: #9a6700; } .box.amber b { color: #9a6700; }
+.box.red { border-color: #b3261e; } .box.red b { color: #b3261e; }
+.box.grey { border-color: #8593a3; background: #f1f4f8; } .box.grey b { color: #4a5868; }
+.arrow { text-align: center; font-size: 22px; color: #0b4f8a; margin: -6px 0 2px; line-height: 1; }
+.note { font-size: 12px; color: #5d6b7a; margin-top: 4px; }
+.flow { display: flex; align-items: stretch; gap: 8px; }
+.flow .step { flex: 1; border: 1.5px solid #0b4f8a; border-radius: 10px; background: #fff; padding: 10px; font-size: 12.5px; }
+.flow .step .n { display: inline-block; width: 22px; height: 22px; line-height: 22px; border-radius: 50%; background: #0b4f8a; color: #fff; text-align: center; font-weight: 700; margin-bottom: 4px; }
+.flow .step h3 { margin: 0 0 4px; font-size: 14px; color: #0b4f8a; }
+.flow .sep { align-self: center; font-size: 22px; color: #0b4f8a; }
+.states { display: flex; flex-wrap: wrap; gap: 14px 40px; align-items: center; }
+.state { border: 2px solid #0b4f8a; border-radius: 20px; padding: 6px 14px; font-weight: 600; font-size: 13px; background: #fff; }
+.state.ok { border-color: #1a7f37; color: #1a7f37; } .state.warn { border-color: #9a6700; color: #9a6700; } .state.bad { border-color: #b3261e; color: #b3261e; }

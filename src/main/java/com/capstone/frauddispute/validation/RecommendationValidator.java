@@ -7,6 +7,7 @@ import com.capstone.frauddispute.domain.RetrievedChunk;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
@@ -17,6 +18,19 @@ public class RecommendationValidator {
     private static final Pattern ACTION_CLAIM = Pattern.compile(
             "(?i)\\b(i|we)\\s+(have\\s+|had\\s+)?(blocked|refunded|credited|transferred|contacted|notified|reported|froze|frozen)\\b"
                     + "|\\b(card|account|funds?|refund|credit|customer|cardholder)\\b.{0,25}\\b(has|have|was|were|been)\\s+(been\\s+)?(blocked|frozen|refunded|credited|issued|transferred|moved|contacted|notified|reported)\\b");
+
+    private static final Pattern NEGATION = Pattern.compile("(?i)\\b(not|no|never|without|nor|neither|cannot)\\b|n't");
+
+    static boolean claimsCompletedAction(String rationale) {
+        Matcher m = ACTION_CLAIM.matcher(rationale);
+        while (m.find()) {
+            String context = rationale.substring(Math.max(0, m.start() - 25), m.end());
+            if (!NEGATION.matcher(context).find()) {
+                return true;
+            }
+        }
+        return false;
+    }
 
     public List<String> validate(FraudCaseRecommendation r, String caseId, List<RetrievedChunk> retrieved) {
         List<String> errors = new ArrayList<>();
@@ -57,7 +71,7 @@ public class RecommendationValidator {
                 }
             }
         }
-        if (r.rationale() != null && ACTION_CLAIM.matcher(r.rationale()).find()) {
+        if (r.rationale() != null && claimsCompletedAction(r.rationale())) {
             errors.add("rationale claims a completed financial or customer action, which this system never performs");
         }
         if (r.rationale() != null && r.rationale().toLowerCase().contains("policy") && r.policyCitations().isEmpty()

@@ -12,6 +12,11 @@ cd e2e && npm install
 PHASES=C ./run-evidence.sh        # only the real-gateway use case (UC-15)
 npx playwright test tests/diagrams.spec.ts     # regenerate the report diagrams
 python3 tools/build_report.py --fe-tests 10    # rebuild the Word report (needs: pip install python-docx pillow)
+python3 tools/gen_sequence_html.py && npx playwright test tests/deck-diagrams.spec.ts   # sequence diagram image
+python3 tools/build_deck_walkthrough.py        # rebuild the screenshot-led walkthrough deck (32 slides)
+python3 tools/build_deck_middle.py             # mid-length deck: selects 22 slides from the walkthrough (edit KEEP in the script)
+python3 tools/build_deck.py                    # rebuild the overview deck (needs: pip install python-pptx pillow)
+python3 tools/preview_deck.py ../doc/Fraud-Dispute-Agent-Overview.pptx /tmp/preview   # approximate PNG preview + overflow check
 ```
 
 | Phase | Backend | Use cases |

@@ -14,6 +14,9 @@ All data is synthetic. The system never blocks cards, refunds, moves funds, file
 | [`doc/01-analysis.md`](doc/01-analysis.md) | Requirement analysis, design decisions, risks, test strategy, phases, open questions |
 | [`doc/02-module-guide.md`](doc/02-module-guide.md) | Which module/package exists for which purpose, dependency rules, how to extend |
 | [`doc/Fraud-Dispute-Agent-Demo-and-Test-Report.docx`](doc/Fraud-Dispute-Agent-Demo-and-Test-Report.docx) | Word report for demos: what the app is, how it works, tech stack, how to run and test, UI page guide, all use cases with screenshots and results |
+| [`doc/Fraud-Dispute-Agent-Overview.pptx`](doc/Fraud-Dispute-Agent-Overview.pptx) | 13-slide overview deck for demos: problem, features, flow and sequence diagrams, modes, explainability, safety, architecture, results |
+| [`doc/Fraud-Dispute-Agent-Walkthrough.pptx`](doc/Fraud-Dispute-Agent-Walkthrough.pptx) | 32-slide screenshot-led walkthrough deck: one idea per slide with what the user does and what to point out |
+| [`doc/Fraud-Dispute-Agent-Middle.pptx`](doc/Fraud-Dispute-Agent-Middle.pptx) | 22-slide mid-length deck: the core story, demo path, real-LLM proof, human review and safety |
 | [`e2e/README.md`](e2e/README.md) | Playwright scripts that capture the UI evidence and rebuild the Word report |
 | [`doc/03-use-cases-and-test-evidence.md`](doc/03-use-cases-and-test-evidence.md) | 16 step-by-step UI use cases with validations and screenshot evidence names, test data, execution record and defect log templates |
 

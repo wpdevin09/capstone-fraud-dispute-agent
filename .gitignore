@@ -9,3 +9,5 @@ node_modules/
 .angular/
 frontend/dist/
 .~lock.*
+__pycache__/
+*.pyc
